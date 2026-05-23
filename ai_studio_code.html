@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A.A Paradise - Professional Tax Invoice System</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        @media print {
+            body {
+                background-color: #fff !important;
+                color: #000 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+                font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif !important;
+            }
+            #dashboard-app {
+                display: none !important;
+            }
+            #print-area {
+                display: block !important;
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 100% !important;
+                height: auto !important;
+                box-shadow: none !important;
+                margin: 0 !important;
+                padding: 10mm !important;
+                background: white !important;
+            }
+            .invoice-shell {
+                box-shadow: none !important;
+                border: none !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                background: white !important;
+            }
+        }
+
+        #print-area {
+            display: none;
+        }
+    </style>
+</head>
+<body class="bg-[#f8fafc] text-[#1e293b] font-sans min-h-screen">
+
+    <div id="dashboard-app" class="flex flex-col h-screen overflow-hidden">
+        
+        <!-- Header -->
+        <header class="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between shrink-0">
+            <div class="flex items-center space-x-3">
+                <div class="bg-indigo-600 text-white p-2.5 rounded-xl shadow-md shadow-indigo-100 flex items-center justify-center">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold text-slate-900 tracking-tight">A.A Paradise</h1>
+                    <p class="text-xs text-slate-500 font-medium">Aluminium Partitions & Glass Installations • Web Invoice System</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-3">
+                <button onclick="createNewInvoice()" class="px-4 py-2 text-sm font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition-all flex items-center space-x-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                    <span>New Invoice</span>
+                </button>
+                <button onclick="saveCurrentInvoice()" class="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 active:scale-95 transition-all rounded-xl shadow-lg shadow-indigo-100 flex items-center space-x-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg>
+                    <span>Save Bill</span>
+                </button>
+                <button onclick="printInvoiceDirect()" class="px-4 py-2 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-95 transition-all rounded-xl shadow-lg shadow-emerald-100 flex items-center space-x-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-3a2 2 0 00-2-2H9a2 2 0 00-2 2v3a2 2 0 002 2zm5-17v2m-4-2h8"></path></svg>
+                    <span>Print/PDF</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Workspace Section -->
+        <main class="flex flex-1 overflow-hidden">
+            
+            <!-- Forms Panel -->
+            <section class="w-[430px] border-r border-slate-200 bg-white flex flex-col overflow-y-auto shrink-0">
+                
+                <!-- Saved Invoices (LocalStorage Shelf) -->
+                <div class="border-b border-slate-100 p-4 bg-slate-50/50">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-xs font-bold text-slate-500 uppercase tracking-widest flex items-center space-x-1.5">
+                            <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            <span>Saved History</span>
+                        </h3>
+                        <span id="history-counter" class="text-[10px] bg-slate-200 font-semibold px-2 py-0.5 rounded-full text-slate-600">0 bills</span>
+                    </div>
+                    
+                    <div class="relative mb-3">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                        </span>
+                        <input type="text" id="search-history" oninput="renderHistoryList()" placeholder="Search customer or bill..." class="w-full pl-9 pr-4 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+                    </div>
+
+                    <div id="history-list" class="space-y-2 max-h-[160px] overflow-y-auto rounded-lg">
+                        <div class="text-center py-4 text-xs text-slate-400 font-medium">No saved bills found in browser storage.</div>
+                    </div>
+                </div>
+
+                <!-- Input Sheet -->
+                <div class="p-5 space-y-5">
+                    
+                    <!-- Customer Details -->
+                    <div>
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-2 mb-3">
+                            <h2 class="text-xs font-extrabold text-indigo-600 uppercase tracking-widest flex items-center space-x-1.5">
+                                <span class="bg-indigo-50 px-2 py-0.5 rounded text-indigo-600 mr-1.5">1</span>Customer Details
+                            </h2>
+                        </div>
+                        <div class="space-y-3">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Customer Name <span class="text-red-500">*</span></label>
+                                <input type="text" id="cust-name" oninput="updatePreview()" placeholder="E.g. Sh. Rajesh Sharma" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Phone Number</label>
+                                    <input type="text" id="cust-phone" oninput="updatePreview()" placeholder="E.g. +91" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">GSTIN (Optional)</label>
+                                    <input type="text" id="cust-gst" oninput="updatePreview()" placeholder="15-digits code" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 uppercase">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Billing Address</label>
+                                <textarea id="cust-address" oninput="updatePreview()" rows="2" placeholder="Street layout, city, Himachal Pradesh..." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Meta -->
+                    <div>
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-2 mb-3">
+                            <h2 class="text-xs font-extrabold text-indigo-600 uppercase tracking-widest flex items-center space-x-1.5">
+                                <span class="bg-indigo-50 px-2 py-0.5 rounded text-indigo-600 mr-1.5">2</span>Bill Meta details
+                            </h2>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Invoice Number <span class="text-red-500">*</span></label>
+                                <input type="text" id="inv-num" oninput="updatePreview()" placeholder="AAP-2026-001" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Invoice Date <span class="text-red-500">*</span></label>
+                                <input type="date" id="inv-date" oninput="updatePreview()" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3 mt-3">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Payment Status</label>
+                                <select id="inv-status" onchange="updatePreview()" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+                                    <option value="pending" selected>Pending / Unpaid</option>
+                                    <option value="paid">Paid</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Place of Supply</label>
+                                <input type="text" value="Himachal Pradesh (02)" disabled class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-slate-50 text-slate-500 font-medium">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Items row -->
+                    <div>
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-2 mb-3">
+                            <h2 class="text-xs font-extrabold text-indigo-600 uppercase tracking-widest flex items-center space-x-1.5">
+                                <span class="bg-indigo-50 px-2 py-0.5 rounded text-indigo-600 mr-1.5">3</span>Add items (partitions / glass)
+                            </h2>
+                            <button onclick="addNewRow()" class="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center space-x-1">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                <span>Add Row</span>
+                            </button>
+                        </div>
+                        
+                        <div id="items-rows-container" class="space-y-4">
+                            <!-- Injected dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Custom CGST/SGST -->
+                    <div>
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-2 mb-3">
+                            <h2 class="text-xs font-extrabold text-indigo-600 uppercase tracking-widest flex items-center space-x-1.5">
+                                <span class="bg-indigo-50 px-2 py-0.5 rounded text-indigo-600 mr-1.5">4</span>Custom CGST / SGST (Defaults 9%)
+                            </h2>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">CGST (%)</label>
+                                <input type="number" id="tax-cgst-rate" value="9.0" step="0.5" oninput="updatePreview()" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">SGST (%)</label>
+                                <input type="number" id="tax-sgst-rate" value="9.0" step="0.5" oninput="updatePreview()" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Remarks/Notes -->
+                    <div>
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-2 mb-3">
+                            <h2 class="text-xs font-extrabold text-indigo-600 uppercase tracking-widest flex items-center space-x-1.5">
+                                <span class="bg-indigo-50 px-2 py-0.5 rounded text-indigo-600 mr-1.5">5</span>Remarks on Bill
+                            </h2>
+                        </div>
+                        <div>
+                            <textarea id="inv-remarks" oninput="updatePreview()" rows="2" placeholder="E.g. Measurement checked by site team on 20th." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"></textarea>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- Live Print Preview -->
+            <section class="flex-1 bg-slate-100/75 p-8 overflow-y-auto flex justify-center">
+                
+                <div class="w-full max-w-[800px] bg-white border border-slate-300 rounded-xl shadow-2xl p-8 min-h-[1050px] relative transition-all duration-300">
+                    <div class="absolute top-4 right-4 bg-slate-900/5 text-slate-600 flex items-center space-x-1 px-3 py-1.5 rounded-full text-[11px] font-semibold uppercase tracking-wider select-none pointer-events-none">
+                        <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                        <span>Live Preview (Double check)</span>
+                    </div>
+
+                    <div id="preview-render-area" class="mt-8">
+                        <!-- Rendered Inhouse Template -->
+                    </div>
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
+
+    <!-- Background Printing container ONLY for Browser printer API output -->
+    <div id="print-area"></div>
+
+    <script>
+        let savedInvoices = [];
+        let curInvoiceId = null;
+
+        // Current default item structure loaded on start
+        let currentItems = [
+            { id: Date.now(), description: "Aluminium Partition Frame with Glass Panel", unit: "Sq Ft", rate: 280.0, quantity: 45.0 }
+        ];
+
+        window.addEventListener('load', () => {
+            const dateInput = document.getElementById('inv-date');
+            const today = new Date();
+            const yyyy = today.getFullYear();
+            const mm = String(today.getMonth() + 1).padStart(2, '0');
+            const dd = String(today.getDate()).padStart(2, '0');
+            dateInput.value = `${yyyy}-${mm}-${dd}`;
+            
+            document.getElementById('inv-num').value = `AAP-${yyyy}-${String(Math.floor(Math.random() * 900) + 100)}`;
+            
+            loadInvoicesFromCabinet();
+            renderItemsInputGrid();
+            updatePreview();
+        });
+
+        // Rules to parse group of comma values inside numbers (Indian Style formatting)
+        function formatIndianRupees(num) {
+            if (isNaN(num)) return "0.00";
+            let parts = parseFloat(num).toFixed(2).split(".");
+            let integerPart = parts[0];
+            let decimalPart = parts[1];
+            
+            let lastThree = integerPart.substring(integerPart.length - 3);
+            let otherParts = integerPart.substring(0, integerPart.length - 3);
+            if (otherParts !== '') {
+                lastThree = ',' + lastThree;
+            }
+            let formattedInteger = otherParts.replace(/\B(?=(\d{2})+(?!\d))/g, ",") + lastThree;
+            return formattedInteger + "." + decimalPart;
+        }
+
+        // Indian Currency translation parameters (Lakhs, Crores, Paisa counts)
+        function numToWords(n) {
+            if (n < 0) return "Minus " + numToWords(-n);
+            const units = [
+                "", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten",
+                "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"
+            ];
+            const tens = [
+                "", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"
+            ];
+
+            if (n < 20) return units[n];
+            if (n < 100) return tens[Math.floor(n / 10)] + (n % 10 !== 0 ? " " + units[n % 10] : "");
+            if (n < 1000) return units[Math.floor(n / 100)] + " Hundred" + (n % 100 !== 0 ? " and " + numToWords(n % 100) : "");
+            if (n < 100000) return numToWords(Math.floor(n / 1000)) + " Thousand" + (n % 1000 !== 0 ? " " + numToWords(n % 1000) : "");
+            if (n < 10000000) return numToWords(Math.floor(n / 100000)) + " Lakh" + (n % 100000 !== 0 ? " " + numToWords(n % 100000) : "");
+            return numToWords(Math.floor(n / 10000000)) + " Crore" + (n % 10000000 !== 0 ? " " + numToWords(n % 10000000) : "");
+        }
+
+        function numToIndiaWords(number) {
+            const num = Math.floor(number);
+            const paise = Math.round((number - num) * 100);
+            
+            const rupeeStr = num === 0 ? "Zero Rupees" : `${numToWords(num)} Rupees`;
+            const paiseStr = paise > 0 ? ` and ${numToWords(paise)} Paise` : "";
+            return `${rupeeStr}${paiseStr} Only`;
+        }
+
+        function formatDateLocal(dateVal) {
+            if (!dateVal) return "";
+            const pts = dateVal.split("-");
+            if (pts.length !== 3) return dateVal;
+            return `${pts[2]}/${pts[1]}/${pts[0]}`;
+        }
+
+        // Add, Remove and Edit Rows
+        function renderItemsInputGrid() {
+            const container = document.getElementById("items-rows-container");
+            container.innerHTML = "";
+            
+            if (currentItems.length === 0) {
+                container.innerHTML = `
+                <div class="text-center py-6 border-2 border-dashed border-slate-200 rounded-xl bg-slate-50/50">
+                    <p class="text-xs text-slate-500 font-medium mb-2">No items listed. Create lines to add goods!</p>
+                    <button type="button" onclick="addNewRow()" class="px-3 py-1.5 text-xs text-white bg-indigo-600 hover:bg-indigo-700 font-semibold rounded-lg shadow-sm">
+                        Add partition / glass entry
+                    </button>
+                </div>
+                `;
+                return;
+            }
+
+            currentItems.forEach((row, idx) => {
+                const rowDiv = document.createElement("div");
+                rowDiv.className = "p-4 border border-slate-200 rounded-xl bg-slate-50/40 relative group shadow-sm hover:shadow-md hover:border-slate-300 transition-all";
+                
+                rowDiv.innerHTML = `
+                    <div class="absolute top-2.5 right-2.5">
+                        <button onclick="removeRow(${row.id})" class="text-slate-400 hover:text-red-500 p-1.5 hover:bg-red-50 border border-slate-100 rounded-lg transition-colors" title="Delete entry row">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        </button>
+                    </div>
+                    
+                    <div class="space-y-3">
+                        <div>
+                            <span class="inline-block bg-slate-200 text-slate-700 font-bold text-[9px] px-1.5 py-0.5 rounded uppercase tracking-wider mb-1.5">Item #${idx+1}</span>
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Description <span class="text-red-500">*</span></label>
+                            <input type="text" value="${row.description}" oninput="updateItemField(${row.id}, 'description', this.value)" placeholder="E.g. Clear Toughened Glass Panel 10mm" class="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                        </div>
+                        
+                        <div class="grid grid-cols-3 gap-2">
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Unit</label>
+                                <select onchange="updateItemField(${row.id}, 'unit', this.value)" class="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                                    <option value="Sq Ft" ${row.unit === 'Sq Ft' ? 'selected' : ''}>Sq Ft</option>
+                                    <option value="Rft" ${row.unit === 'Rft' ? 'selected' : ''}>Rft</option>
+                                    <option value="Nos" ${row.unit === 'Nos' ? 'selected' : ''}>Nos</option>
+                                    <option value="Kgs" ${row.unit === 'Kgs' ? 'selected' : ''}>Kgs</option>
+                                    <option value="Sets" ${row.unit === 'Sets' ? 'selected' : ''}>Sets</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Rate (₹)</label>
+                                <input type="number" step="0.5" value="${row.rate}" oninput="updateItemField(${row.id}, 'rate', Number(this.value))" class="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Qty</label>
+                                <input type="number" step="0.1" value="${row.quantity}" oninput="updateItemField(${row.id}, 'quantity', Number(this.value))" class="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(rowDiv);
+            });
+        }
+
+        function addNewRow() {
+            currentItems.push({
+                id: Date.now() + Math.floor(Math.random() * 100),
+                description: "",
+                unit: "Sq Ft",
+                rate: 0.0,
+                quantity: 0.0
+            });
+            renderItemsInputGrid();
+            updatePreview();
+        }
+
+        function removeRow(id) {
+            currentItems = currentItems.filter(x => x.id !== id);
+            renderItemsInputGrid();
+            updatePreview();
+        }
+
+        function updateItemField(id, key, val) {
+            currentItems = currentItems.map(row => {
+                if (row.id === id) {
+                    return { ...row, [key]: val };
+                }
+                return row;
+            });
+            updatePreview();
+        }
+
+        function getInvoiceObject() {
+            const customerName = document.getElementById("cust-name").value.trim() || "Valued Customer";
+            const customerPhone = document.getElementById("cust-phone").value.trim();
+            const customerAddress = document.getElementById("cust-address").value.trim();
+            const customerGstin = document.getElementById("cust-gst").value.trim().toUpperCase();
+            
+            const invoiceNumber = document.getElementById("inv-num").value.trim() || "AAP-DRAFT-00";
+            const invoiceDateStr = document.getElementById("inv-date").value;
+            const isPaid = document.getElementById("inv-status").value === "paid";
+            const notes = document.getElementById("inv-remarks").value.trim();
+
+            const cgstRate = parseFloat(document.getElementById("tax-cgst-rate").value) || 0.0;
+            const sgstRate = parseFloat(document.getElementById("tax-sgst-rate").value) || 0.0;
+
+            const subTotal = currentItems.reduce((acc, x) => acc + (x.rate * x.quantity), 0.0);
+            const cgstAmount = subTotal * (cgstRate / 100.0);
+            const sgstAmount = subTotal * (sgstRate / 100.0);
+            const grandTotal = subTotal + cgstAmount + sgstAmount;
+
+            return {
+                customerName,
+                customerPhone,
+                customerAddress,
+                customerGstin,
+                invoiceNumber,
+                invoiceDateStr,
+                isPaid,
+                notes,
+                items: currentItems,
+                cgstRate,
+                sgstRate,
+                subTotal,
+                cgstAmount,
+                sgstAmount,
+                grandTotal
+            };
+        }
+
+        function compileHtmlTemplate(inv) {
+            const formattedDate = formatDateLocal(inv.invoiceDateStr);
+            
+            const itemRowsHtml = inv.items.map((item, index) => {
+                const totalAmountStr = formatIndianRupees(item.rate * item.quantity);
+                const rateFormatted = formatIndianRupees(item.rate);
+                const qtyFormatted = parseFloat(item.quantity).toFixed(2).replace(/\.00$/, '');
+                
+                return `
+                <tr style="border-bottom: 1px solid #e2e8f0;">
+                    <td style="border: 1px solid #cbd5e1; padding: 10px; text-align: center; color: #475569;">${index + 1}</td>
+                    <td style="border: 1px solid #cbd5e1; padding: 10px; color: #1e293b; text-align: left;">
+                        <strong style="display: block; font-size: 13px;">${item.description || 'N/A: Product description missing'}</strong>
+                    </td>
+                    <td style="border: 1px solid #cbd5e1; padding: 10px; text-align: center; color: #475569;">${item.unit}</td>
+                    <td style="border: 1px solid #cbd5e1; padding: 10px; text-align: right; font-family: monospace; font-size: 12px; color: #1e293b;">${rateFormatted}</td>
+                    <td style="border: 1px solid #cbd5e1; padding: 10px; text-align: right; font-family: monospace; font-size: 12px; color: #1e293b;">${qtyFormatted}</td>
+                    <td style="border: 1px solid #cbd5e1; padding: 10px; text-align: right; font-family: monospace; font-size: 12px; font-weight: bold; color: #0f172a;">${totalAmountStr}</td>
+                </tr>
+                `;
+            }).join("");
+
+            const subTotalStr = formatIndianRupees(inv.subTotal);
+            const cgstAmountStr = formatIndianRupees(inv.cgstAmount);
+            const sgstAmountStr = formatIndianRupees(inv.sgstAmount);
+            const grandTotalStr = formatIndianRupees(inv.grandTotal);
+            const amtInWords = numToIndiaWords(inv.grandTotal);
+
+            const badgePaidHtml = inv.isPaid 
+                ? `<span style="display: inline-block; padding: 6px 14px; font-weight: bold; font-size: 11px; text-transform: uppercase; border-radius: 6px; color: #15803d; background-color: #f0fdf4; border: 1.5px solid #bbf7d0;">Paid</span>`
+                : `<span style="display: inline-block; padding: 6px 14px; font-weight: bold; font-size: 11px; text-transform: uppercase; border-radius: 6px; color: #b91c1c; background-color: #fef2f2; border: 1.5px solid #fee2e2;">Pending</span>`;
+
+            const addressHtml = inv.customerAddress 
+                ? `<p style="margin: 4px 0; color: #475569; font-size: 12px;"><strong>Address:</strong> ${inv.customerAddress}</p>` 
+                : '';
+            const phoneHtml = inv.customerPhone 
+                ? `<p style="margin: 4px 0; color: #475569; font-size: 12px;"><strong>Phone:</strong> ${inv.customerPhone}</p>` 
+                : '';
+            const gstinHtml = inv.customerGstin 
+                ? `<p style="margin: 4px 0; color: #0f172a; font-size: 12px;"><strong>GSTIN:</strong> <span style="font-family: monospace; font-size:12px;">${inv.customerGstin}</span></p>` 
+                : '';
+
+            const remarksSectionHtml = inv.notes 
+                ? `
+                <div style="margin-top: 25px; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; background-color: #fafafa;">
+                    <div style="font-weight: bold; color: #1e293b; font-size: 12px; margin-bottom: 4px; text-transform: uppercase; tracking-wider">Remarks / Notes</div>
+                    <p style="margin: 0; color: #475569; font-size: 12px; line-height: 1.4;">${inv.notes}</p>
+                </div>
+                ` 
+                : '';
+
+            return `
+            <div class="invoice-shell" style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; padding: 5px; color: #333; line-height: 1.5;">
+                <div style="text-align: center; border-bottom: 2px solid #0f172a; padding-bottom: 12px; margin-bottom: 20px;">
+                    <h1 style="margin: 0; font-size: 26px; font-weight: 800; color: #0f172a; letter-spacing: 1px; text-transform: uppercase;">A.A Paradise</h1>
+                    <p style="margin: 4px 0; font-size: 13px; font-weight: 600; color: #475569;">Aluminium Partitions & Glass Installations</p>
+                    <p style="margin: 4px 0; font-size: 12px; color: #64748b;">Phone: +91 9817955511 | Email: aaparadise.13@gmail.com</p>
+                    <p style="margin: 4px 0; font-size: 12px; font-weight: bold; color: #0f172a;">GSTIN: 02AUVPB3710D1Z7</p>
+                    <p style="margin: 2px 0; font-size: 11px; color: #94a3b8;">Place of Business: Himachal Pradesh (State Code: 02)</p>
+                </div>
+
+                <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+                    <tr>
+                        <td style="width: 50%; vertical-align: top; border-right: 1px solid #e2e8f0; padding-right: 15px;">
+                            <div style="font-weight: 700; text-transform: uppercase; font-size: 11px; color: #4f46e5; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; margin-bottom: 8px; letter-spacing: 0.5px;">Billed To (Customer Details)</div>
+                            <h3 style="margin: 4px 0; font-size: 14px; font-weight: bold; color: #0f172a;">${inv.customerName}</h3>
+                            ${addressHtml}
+                            ${phoneHtml}
+                            ${gstinHtml}
+                        </td>
+                        <td style="width: 50%; vertical-align: top; padding-left: 20px;">
+                            <div style="font-weight: 700; text-transform: uppercase; font-size: 11px; color: #4f46e5; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; margin-bottom: 8px; letter-spacing: 0.5px;">Invoice Information</div>
+                            <p style="margin: 4px 0; font-size: 12px; color: #475569;"><strong>Invoice Number:</strong> <span style="font-family: monospace; font-weight: bold; color: #0f172a;">${inv.invoiceNumber}</span></p>
+                            <p style="margin: 4px 0; font-size: 12px; color: #475569;"><strong>Invoice Date:</strong> ${formattedDate || 'Not selected'}</p>
+                            <p style="margin: 4px 0; font-size: 12px; color: #475569;"><strong>Place of Supply:</strong> Himachal Pradesh (02)</p>
+                            <div style="margin-top: 10px;">
+                                ${badgePaidHtml}
+                            </div>
+                        </td>
+                    </tr>
+                </table>
+
+                <table style="width: 100%; border-collapse: collapse; margin-bottom: 25px;">
+                    <thead>
+                        <tr style="background-color: #f8fafc;">
+                            <th style="border: 1px solid #cbd5e1; padding: 10px; font-size: 11px; text-transform: uppercase; font-weight: 700; color: #334155; text-align: center; width: 6%;">S.No</th>
+                            <th style="border: 1px solid #cbd5e1; padding: 10px; font-size: 11px; text-transform: uppercase; font-weight: 700; color: #334155; text-align: left;">Goods Description / Partition Details</th>
+                            <th style="border: 1px solid #cbd5e1; padding: 10px; font-size: 11px; text-transform: uppercase; font-weight: 700; color: #334155; text-align: center; width: 10%;">Unit</th>
+                            <th style="border: 1px solid #cbd5e1; padding: 10px; font-size: 11px; text-transform: uppercase; font-weight: 700; color: #334155; text-align: right; width: 14%;">Rate (Rs.)</th>
+                            <th style="border: 1px solid #cbd5e1; padding: 10px; font-size: 11px; text-transform: uppercase; font-weight: 700; color: #334155; text-align: right; width: 10%;">Qty</th>
+                            <th style="border: 1px solid #cbd5e1; padding: 10px; font-size: 11px; text-transform: uppercase; font-weight: 700; color: #334155; text-align: right; width: 16%;">Amount (Rs.)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${inv.items.length === 0 
+                            ? `<tr><td colspan="6" style="border: 1px solid #cbd5e1; padding: 20px; text-align: center; color: #94a3b8; font-style: italic;">No glass items or partitions listed on this bill.</td></tr>` 
+                            : itemRowsHtml
+                        }
+                    </tbody>
+                </table>
+
+                <div>
+                    <table style="width: 45%; float: right; border-collapse: collapse; margin-bottom: 20px;">
+                        <tr>
+                            <td style="padding: 6px 8px; font-size: 12px; color: #475569;">Taxable Sub-Total:</td>
+                            <td style="padding: 6px 8px; font-size: 12px; font-family: monospace; font-weight: 600; text-align: right; color: #1e293b; width: 45%;">Rs. ${subTotalStr}</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 6px 8px; font-size: 12px; color: #475569;">CGST @ ${parseFloat(inv.cgstRate).toFixed(1)}%:</td>
+                            <td style="padding: 6px 8px; font-size: 12px; font-family: monospace; text-align: right; color: #475569;">Rs. ${cgstAmountStr}</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 6px 8px; font-size: 12px; color: #475569;">SGST @ ${parseFloat(inv.sgstRate).toFixed(1)}%:</td>
+                            <td style="padding: 6px 8px; font-size: 12px; font-family: monospace; text-align: right; color: #475569;">Rs. ${sgstAmountStr}</td>
+                        </tr>
+                        <tr style="border-top: 1.5px solid #0f172a; border-bottom: 2.5px double #0f172a; font-weight: 700; background-color: #f8fafc;">
+                            <td style="padding: 10px 8px; font-size: 13px; color: #0f172a;">Grand Total:</td>
+                            <td style="padding: 10px 8px; font-size: 13px; font-family: monospace; text-align: right; color: #0f172a;">Rs. ${grandTotalStr}</td>
+                        </tr>
+                    </table>
+                    <div style="clear: both;"></div>
+                </div>
+
+                <div style="border: 1px dashed #64748b; padding: 12px; margin-bottom: 25px; background-color: #f8fafc; border-radius: 6px;">
+                    <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 4px; letter-spacing: 0.5px;">Total Amount in Indian Words:</div>
+                    <span style="font-size: 13px; font-weight: bold; color: #0f172a;">${amtInWords}</span>
+                </div>
+
+                ${remarksSectionHtml}
+
+                <div style="margin-top: 40px;">
+                    <table style="width: 100%; border-collapse: collapse;">
+                        <tr>
+                            <td style="width: 60%; vertical-align: bottom; font-size: 11px; color: #64748b; line-height: 1.4;">
+                                1. Computer Generated Digital Invoice. No signature needed.<br>
+                                2. Value calculated in Indian Rupees (INR).
+                            </td>
+                            <td style="width: 40%; text-align: right; vertical-align: top;">
+                                <div style="font-size: 12px; color: #334155;">For <strong>A.A Paradise</strong></div>
+                                <div style="border-top: 1.5px solid #0f172a; margin-top: 60px; padding-top: 6px; font-weight: 700; font-size: 12px; text-align: center; color: #0f172a;">
+                                    Authorized Signatory
+                                </div>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+            `;
+        }
+
+        function updatePreview() {
+            const currentInvoice = getInvoiceObject();
+            const populatedHtml = compileHtmlTemplate(currentInvoice);
+            document.getElementById("preview-render-area").innerHTML = populatedHtml;
+            document.getElementById("print-area").innerHTML = populatedHtml;
+        }
+
+        function loadInvoicesFromCabinet() {
+            try {
+                const raw = localStorage.getItem("aap_invoices");
+                savedInvoices = raw ? JSON.parse(raw) : [];
+            } catch (e) {
+                savedInvoices = [];
+            }
+            renderHistoryList();
+        }
+
+        function syncCabinet() {
+            try {
+                localStorage.setItem("aap_invoices", JSON.stringify(savedInvoices));
+            } catch(e) {
+                alert("Storage error.");
+            }
+            renderHistoryList();
+        }
+
+        function renderHistoryList() {
+            const query = document.getElementById("search-history").value.toLowerCase().trim();
+            const listContainer = document.getElementById("history-list");
+            const counter = document.getElementById("history-counter");
+            listContainer.innerHTML = "";
+
+            const filtered = savedInvoices.filter(item => {
+                return item.customerName.toLowerCase().includes(query) || 
+                       item.invoiceNumber.toLowerCase().includes(query);
+            });
+
+            counter.innerText = `${savedInvoices.length} bill${savedInvoices.length === 1 ? '' : 's'}`;
+
+            if (filtered.length === 0) {
+                listContainer.innerHTML = `
+                <div class="text-center py-4 text-xs text-slate-400 font-medium bg-white border border-slate-100 rounded-lg">
+                    No matching records.
+                </div>
+                `;
+                return;
+            }
+
+            filtered.forEach(item => {
+                const card = document.createElement("div");
+                const cleanAmt = formatIndianRupees(item.grandTotal);
+                const localDateStr = formatDateLocal(item.invoiceDateStr);
+                
+                card.className = `p-3 rounded-lg border text-left cursor-pointer transition-all hover:bg-slate-50/80 flex items-center justify-between ${
+                    curInvoiceId === item.invoiceNumber 
+                        ? 'border-indigo-600 bg-indigo-50/30' 
+                        : 'border-slate-100 bg-white'
+                }`;
+                card.setAttribute("onclick", `selectHistoryInvoice('${item.invoiceNumber}')`);
+                card.innerHTML = `
+                    <div class="flex-1 min-w-0 pr-2">
+                        <div class="flex items-center space-x-1.5 mb-1">
+                            <span class="text-[10px] font-bold font-mono text-slate-800 truncate">${item.invoiceNumber}</span>
+                            <span class="text-[10px] uppercase font-semibold text-slate-400 shrink-0">${localDateStr}</span>
+                        </div>
+                        <h4 class="text-xs font-bold text-slate-900 truncate">${item.customerName}</h4>
+                        <div class="flex items-center space-x-1.5 mt-1">
+                            <span class="text-[11px] font-bold text-slate-600">₹${cleanAmt}</span>
+                            <span class="w-1.5 h-1.5 rounded-full ${item.isPaid ? 'bg-emerald-500' : 'bg-red-500'}"></span>
+                        </div>
+                    </div>
+                    <button onclick="event.stopPropagation(); deleteHistoryRecord('${item.invoiceNumber}')" class="text-slate-400 hover:text-red-500 p-1 hover:bg-red-50 rounded-md shrink-0 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                    </button>
+                `;
+                listContainer.appendChild(card);
+            });
+        }
+
+        function selectHistoryInvoice(num) {
+            const found = savedInvoices.find(x => x.invoiceNumber === num);
+            if (!found) return;
+
+            curInvoiceId = found.invoiceNumber;
+            document.getElementById("cust-name").value = found.customerName;
+            document.getElementById("cust-phone").value = found.customerPhone || "";
+            document.getElementById("cust-address").value = found.customerAddress || "";
+            document.getElementById("cust-gst").value = found.customerGstin || "";
+            
+            document.getElementById("inv-num").value = found.invoiceNumber;
+            document.getElementById("inv-date").value = found.invoiceDateStr || "";
+            document.getElementById("inv-status").value = found.isPaid ? "paid" : "pending";
+            document.getElementById("inv-remarks").value = found.notes || "";
+            
+            document.getElementById("tax-cgst-rate").value = found.cgstRate !== undefined ? found.cgstRate : 9.0;
+            document.getElementById("tax-sgst-rate").value = found.sgstRate !== undefined ? found.sgstRate : 9.0;
+
+            currentItems = JSON.parse(JSON.stringify(found.items));
+            renderItemsInputGrid();
+            updatePreview();
+            renderHistoryList();
+        }
+
+        function saveCurrentInvoice() {
+            const currentBill = getInvoiceObject();
+            if (!currentBill.customerName || currentBill.customerName === "Valued Customer") {
+                alert("Please write a customer name before saving.");
+                return;
+            }
+            const index = savedInvoices.findIndex(x => x.invoiceNumber === currentBill.invoiceNumber);
+            if (index > -1) {
+                savedInvoices[index] = currentBill;
+            } else {
+                savedInvoices.unshift(currentBill);
+            }
+            curInvoiceId = currentBill.invoiceNumber;
+            syncCabinet();
+            alert(`Invoice ${currentBill.invoiceNumber} saved locally in browser cabinet!`);
+        }
+
+        function createNewInvoice() {
+            curInvoiceId = null;
+            document.getElementById("cust-name").value = "";
+            document.getElementById("cust-phone").value = "";
+            document.getElementById("cust-address").value = "";
+            document.getElementById("cust-gst").value = "";
+            
+            const today = new Date();
+            const yyyy = today.getFullYear();
+            const mm = String(today.getMonth() + 1).padStart(2, '0');
+            const dd = String(today.getDate()).padStart(2, '0');
+            document.getElementById("inv-date").value = `${yyyy}-${mm}-${dd}`;
+            document.getElementById("inv-num").value = `AAP-${yyyy}-${String(Math.floor(Math.random() * 900) + 100)}`;
+            
+            document.getElementById("inv-status").value = "pending";
+            document.getElementById("inv-remarks").value = "";
+            document.getElementById("tax-cgst-rate").value = "9.0";
+            document.getElementById("tax-sgst-rate").value = "9.0";
+
+            currentItems = [{ id: Date.now(), description: "", unit: "Sq Ft", rate: 0.0, quantity: 0.0 }];
+            renderItemsInputGrid();
+            updatePreview();
+            renderHistoryList();
+        }
+
+        function deleteHistoryRecord(num) {
+            if (confirm(`Do you want to permanently delete Invoice ${num}?`)) {
+                savedInvoices = savedInvoices.filter(x => x.invoiceNumber !== num);
+                if (curInvoiceId === num) {
+                    curInvoiceId = null;
+                    createNewInvoice();
+                } else {
+                    syncCabinet();
+                }
+            }
+        }
+
+        function printInvoiceDirect() {
+            updatePreview();
+            window.print();
+        }
+    </script>
+</body>
+</html>
